@@ -1,7 +1,7 @@
 {
   "name": "tmuse",
   "version": "0.3.1",
-  "description": "tmux-compatible terminal multiplexer with mouse control, shell integration, popups, a command palette and session restore",
+  "description": "A terminal multiplexer you can drive with the mouse: sessions, splits, exit-status badges, clickable links, popups, a command palette and session restore",
   "main": "tmuse.js",
   "scripts": {
     "start": "node tmuse.js",

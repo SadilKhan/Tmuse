@@ -22,7 +22,7 @@ let fails = 0;
 const check = async (fn, msg) => {
   let ok = false;
   for (let t = 0; t < 40 && !(ok = !!fn()); t++) await new Promise(r => setTimeout(r, 100));
-  console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) fails++;
+  console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) { fails++; if (global.lastClient) global.lastClient.show('screen at failure'); }
 };
 const cli = (...a) => { try { return execFileSync(process.execPath, [TMUSE, ...a], { env: ENV, encoding: 'utf8' }); } catch (e) { return 'ERR ' + (e.stdout || '') + (e.stderr || ''); } };
 
@@ -40,6 +40,7 @@ function client(args) {
   c.click = async (x, y, b = 0) => { c.mouse(b, x, y); c.mouse(b, x, y, true); await sleep(300); };
   c.hover = async (x, y) => { c.mouse(35, x, y); await sleep(250); };
   c.drag = async (x0, y0, x1, y1) => { c.mouse(0, x0, y0); for (let i = 1; i <= 5; i++) c.mouse(32, Math.round(x0 + (x1 - x0) * i / 5), Math.round(y0 + (y1 - y0) * i / 5)); c.mouse(0, x1, y1, true); await sleep(400); };
+  global.lastClient = c;
   c.show = t => console.log(`\n=== ${t} ===\n` + c.lines().map((l, i) => String(i).padStart(2) + '|' + l).join('\n'));
   return c;
 }
