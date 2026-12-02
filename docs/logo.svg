@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="tmuse logo">
+  <title>tmuse</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b3f5c"/>
+      <stop offset="1" stop-color="#1e1f29"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff79c6"/>
+      <stop offset="1" stop-color="#bd93f9"/>
+    </linearGradient>
+    <linearGradient id="cursor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6e6f0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- app tile -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <rect x="8.5" y="8.5" width="239" height="239" rx="55.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+
+  <!-- terminal window -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="52" width="176" height="148" rx="16" fill="#282a36"/>
+    <!-- title bar -->
+    <path d="M56 52h144a16 16 0 0 1 16 16v8H40v-8a16 16 0 0 1 16-16z" fill="#44475a"/>
+    <circle cx="58" cy="64" r="4.5" fill="#ff5555"/>
+    <circle cx="72" cy="64" r="4.5" fill="#f1fa8c"/>
+    <circle cx="86" cy="64" r="4.5" fill="#50fa7b"/>
+    <!-- panes: left (active) | right top / right bottom -->
+    <rect x="50" y="86" width="84" height="104" rx="8" fill="#1e1f29" stroke="url(#accent)" stroke-width="3"/>
+    <rect x="142" y="86" width="64" height="48" rx="8" fill="#1e1f29"/>
+    <rect x="142" y="142" width="64" height="48" rx="8" fill="#1e1f29"/>
+    <!-- prompt + text lines -->
+    <path d="M60 102l9 7-9 7" fill="none" stroke="#50fa7b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="76" y="106" width="22" height="5" rx="2.5" fill="#f8f8f2" opacity="0.9"/>
+    <rect x="60" y="124" width="58" height="5" rx="2.5" fill="#6272a4"/>
+    <rect x="60" y="136" width="44" height="5" rx="2.5" fill="#6272a4"/>
+    <rect x="60" y="148" width="52" height="5" rx="2.5" fill="#6272a4"/>
+    <rect x="60" y="166" width="12" height="14" rx="2" fill="#ff79c6"/>
+    <rect x="152" y="100" width="38" height="5" rx="2.5" fill="#8be9fd" opacity="0.8"/>
+    <rect x="152" y="112" width="26" height="5" rx="2.5" fill="#6272a4"/>
+    <rect x="152" y="156" width="30" height="5" rx="2.5" fill="#ffb86c" opacity="0.85"/>
+    <rect x="152" y="168" width="42" height="5" rx="2.5" fill="#6272a4"/>
+  </g>
+
+  <!-- mouse pointer with click ripple -->
+  <circle cx="160" cy="166" r="20" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.55"/>
+  <circle cx="160" cy="166" r="10" fill="url(#accent)" opacity="0.35"/>
+  <g filter="url(#shadow)">
+    <path d="M160 166 L160 214 L172 202 L181 222 L190 218 L181 198 L198 198 Z"
+          fill="url(#cursor)" stroke="#1e1f29" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

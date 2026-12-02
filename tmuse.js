@@ -9,6 +9,13 @@ const { spawn, spawnSync } = require('child_process');
 const P = require('./lib/proto');
 
 const SERVER = path.join(__dirname, 'lib', 'server.js');
+try { require('node-pty'); } catch (e) {
+  console.error(`tmuse: node-pty is not built for this system (${process.platform}-${process.arch}, node ${process.version}).
+Build it once with:  cd ${__dirname} && npm rebuild node-pty
+(needs python3, make and a C++ compiler — e.g. "sudo apt install build-essential python3")
+${e.message.split('\n')[0]}`);
+  process.exit(1);
+}
 const USAGE = `tmuse — tmux-compatible terminal multiplexer with mouse control
 
 usage:
@@ -107,7 +114,7 @@ function attach(name) {
     let done = false;
     const finish = (reason, code = 0) => {
       if (done) return; done = true;
-      out.write('\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1006l\x1b[?2004l\x1b[<u\x1b[?7h\x1b[0m\x1b[0 q\x1b[?25h\x1b[?1049l');
+      out.write('\x1b[?1004l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?1006l\x1b[?2004l\x1b[=0;1u\x1b[?7h\x1b[0m\x1b[0 q\x1b[?25h\x1b[?1049l');
       try { process.stdin.setRawMode(false); } catch {}
       if (reason) console.log(`[${reason}]`);
       process.exit(code);
@@ -132,12 +139,12 @@ function attach(name) {
 }
 
 // ---------------------------------------------------------------- subcommands
-function opt(args, spec) {
+function opt(args, spec, anywhere = false) {
   const flags = {}, rest = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--') { rest.push(...args.slice(i + 1)); break; }
-    if (rest.length === 0 && /^--?[a-zA-Z-]+$/.test(a) && spec[a.replace(/^-+/, '')] !== undefined) {
+    if ((anywhere || rest.length === 0) && /^--?[a-zA-Z-]+$/.test(a) && spec[a.replace(/^-+/, '')] !== undefined) {
       const k = a.replace(/^-+/, '');
       flags[k] = spec[k] ? args[++i] : true;
       continue;
@@ -211,7 +218,7 @@ function opt(args, spec) {
       return attach(name);
     }
     case 'up': {
-      const { flags, rest } = opt(args, { s: 1, d: 0 });
+      const { flags, rest } = opt(args, { s: 1, d: 0 }, true);
       const lname = rest[0];
       if (!lname) die('usage: tmuse up <layout>');
       const file = require('./lib/layoutfile').resolve(lname);

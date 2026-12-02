@@ -1,12 +1,14 @@
 {
   "name": "tmuse",
-  "version": "0.2.0",
-  "description": "tmux-compatible terminal multiplexer with first-class mouse control",
+  "version": "0.3.0",
+  "description": "tmux-compatible terminal multiplexer with mouse control, shell integration, popups, a command palette and session restore",
   "main": "tmuse.js",
   "scripts": {
     "start": "node tmuse.js",
-    "test": "node test/drive.js",
-    "check": "node tmuse.js --check"
+    "test": "node test/drive.js && node test/features.js",
+    "test:linux": "docker build -f test/linux/Dockerfile -t tmuse-test . && docker run --rm tmuse-test",
+    "check": "node tmuse.js --check",
+    "screenshots": "node scripts/screenshot.js"
   },
   "license": "MIT",
   "type": "commonjs",
@@ -22,5 +24,36 @@
   },
   "engines": {
     "node": ">=18"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SadilKhan/Tmuse.git"
+  },
+  "homepage": "https://github.com/SadilKhan/Tmuse#readme",
+  "bugs": {
+    "url": "https://github.com/SadilKhan/Tmuse/issues"
+  },
+  "author": "SadilKhan",
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "keywords": [
+    "tmux",
+    "terminal",
+    "multiplexer",
+    "mouse",
+    "tui",
+    "cli",
+    "sessions",
+    "pty"
+  ],
+  "files": [
+    "tmuse.js",
+    "lib/",
+    "docs/logo.svg",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ]
 }
