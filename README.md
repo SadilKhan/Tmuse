@@ -30,6 +30,7 @@
 - [Quick start](#quick-start)
 - [Coming from tmux](#coming-from-tmux)
 - [Configuration](#configuration)
+- [Themes](#themes)
 - [Mouse](#mouse)
 - [Sessions: detach, reattach, restore](#sessions-detach-reattach-restore)
 - [Shell integration](#shell-integration)
@@ -52,6 +53,7 @@
 - **Clickable links:** URLs, and `file.py:42` paths that open in your `$EDITOR` at that line.
 - **Popups, a command palette, and search across every pane.**
 - **Modern terminal support:** the kitty keyboard protocol (Shift+Enter and Ctrl+Enter reach your apps), and sixel and iTerm2 inline images.
+- **Themes:** 25 built-in themes (Dracula, Catppuccin, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized, …), switchable live, with readable contrast in light modes. tmux theme plugins work too.
 - **Project layouts:** start a whole workspace with `tmuse up <name>`.
 - **Keyboard-first too:** a prefix key, key tables, vi/emacs copy mode and a command prompt, all set in a plain-text config file.
 
@@ -96,13 +98,13 @@ tmuse                 # attach to session "main", creating (or restoring) it if 
 
 | Do this | With the mouse | With keys (default prefix `C-b`) |
 |---|---|---|
-| Split | header `│` / `─` buttons, or the `│ Split` / `─ Split` buttons in the bottom bar | `prefix %` / `prefix "` |
+| Split | the `◫` / `⊟` buttons on a pane's header | `prefix %` / `prefix "` |
 | Focus a pane | click it | `prefix ←↑→↓` |
 | Resize | drag a `│` divider, or a lower pane's header | `prefix C-←↑→↓` |
 | New window | `+` in the tab bar | `prefix c` |
 | Zoom | double-click the pane header | `prefix z` |
 | Copy text | drag to select; it's copied when you let go | `prefix [`, then select and `y` |
-| Everything else | right-click, or `⌕ Palette` | `prefix /` (palette), `prefix ?` (all keys) |
+| Everything else | right-click, or `⌕` in the bar | `prefix /` (palette), `prefix ?` (all keys) |
 | Detach | | `prefix d` |
 
 ```bash
@@ -127,6 +129,7 @@ If you know tmux, you already know tmuse:
   - points `source-file ~/.tmux.conf` at `~/.tmuse.conf`;
   - turns `@plugin 'dracula/tmux'` into `set -g @theme dracula`;
   - comments out tpm and other plugins. tmuse already does what tmux-sensible, tmux-yank and tmux-resurrect do.
+- **Themes and status lines:** tmux theme plugins (Catppuccin, Dracula, Nord, Tokyo Night, …) work. See [Themes](#themes).
 - **What's extra:** the mouse features below, plus a few keys tmux leaves unbound: `prefix /` (palette), `P` (popup), `F` (search), `C-s` (save) and `Q` (quit).
 
 ## Configuration
@@ -160,6 +163,49 @@ What the config supports:
 - **Copy mode key tables:** `copy-mode-vi` and `copy-mode`, for example `bind -T copy-mode-vi v send -X begin-selection`. Supported actions are motions, counts (`5j`), `v`/`V`/`C-v` selection, `y`, `/ ? n N` search, `copy-pipe`, and `previous-prompt`/`next-prompt`.
 - **Commands:** usable in bindings, at `prefix :` and from the shell: `new-window`, `split-window -h/-v/-b/-l/-p/-c '#{pane_current_path}'`, `select-/resize-/swap-/break-/join-/move-pane`, `rotate-window`, `select-layout`, `kill-*`, `rename-*`, `choose-tree`, `display-panes`, `display-message -p`, `display-popup`, `send-keys`, `capture-pane`, `list-*`, `show-options`, `respawn-pane`, `run-shell`, `set-environment`, and more.
 
+## Themes
+
+<p align="center">
+  <img src="docs/themes/catppuccin-mocha.svg" width="49%" alt="Catppuccin Mocha">
+  <img src="docs/themes/nord.svg" width="49%" alt="Nord">
+  <img src="docs/themes/gruvbox-dark.svg" width="49%" alt="Gruvbox">
+  <img src="docs/themes/rose-pine-dawn.svg" width="49%" alt="Rosé Pine Dawn">
+</p>
+
+Pick one in your config, or switch live from the palette (`prefix /`, type "theme") or with `choose-theme`:
+
+```sh
+set -g @theme catppuccin-mocha
+```
+
+**Built in:**
+- `tmuse` (the default)
+- `dracula`
+- `catppuccin-mocha`, `catppuccin-macchiato`, `catppuccin-frappe`, `catppuccin-latte`
+- `nord`
+- `gruvbox-dark`, `gruvbox-light`
+- `tokyo-night`, `tokyo-night-storm`, `tokyo-night-day`
+- `rose-pine`, `rose-pine-moon`, `rose-pine-dawn`
+- `onedark`
+- `solarized-dark`, `solarized-light`
+- `kanagawa`
+- `everforest`
+- `nightfox`
+- `github-dark`, `github-light`
+- `monokai`
+- `ayu-dark`
+
+Every theme colours the whole UI: bar, tabs, pane headers, borders, menus, badges and selection. Text is kept at readable contrast automatically, including in light themes. Terminals without truecolor (such as macOS Terminal.app) get the nearest 256-colour match.
+
+**tmux themes work too:**
+
+- **Plugin lines are recognised:** `set -g @plugin 'catppuccin/tmux'` (with `@catppuccin_flavor`), `'dracula/tmux'`, `'nordtheme/tmux'`, `'egel/tmux-gruvbox'`, `'janoamaral/tokyo-night-tmux'`, `'rose-pine/tmux'`, `'odedlaz/tmux-onedark-theme'`, `'seebi/tmux-colors-solarized'`, `'Nybkox/tmux-kanagawa'`, `'wfxr/tmux-power'` and `'jimeh/tmux-themepack'` pick the matching built-in palette.
+- **Installed plugins run:** if the plugin is in `~/.tmux/plugins/` (where tpm puts it), tmuse runs its scripts just like tpm does, so the theme's own status line appears exactly as designed. tmuse puts a small `tmux` stand-in on the plugin's `PATH`, so its `tmux set …` and `tmux show-option …` calls configure tmuse. Turn this off with `set -g @tmux-plugins off`.
+- **Theme files and status lines work:** tmuse understands everything themes use:
+  - the options `status-style`, `status-left`/`status-right` (and their `-style`/`-length`), `window-status-format`, `window-status-current-format`, `window-status-separator`, `window-status-style`, `pane-border-style`, `pane-active-border-style`, `message-style` and `mode-style`;
+  - the format language: `#[fg=…,bg=…,bold]`, `#{?cond,a,b}`, `#{==:…}`, `#{=N:…}`, `#{b:…}`, `#W #I #S #F`, `#(shell)` and `%H:%M`;
+  - the config directives `%if`/`%elif`/`%else`/`%endif` and `%hidden`, plus `set -F`, `set -o` and `source -F`.
+
 ## Mouse
 
 | Gesture | Action |
@@ -174,8 +220,9 @@ What the config supports:
 | Drag a header sideways onto another pane | swap the two panes |
 | Drag a header onto a window tab, or onto `+` | move the pane to that window, or to a new one |
 | Double-click a header | zoom / unzoom |
-| Header buttons `⤢ │ ─ ✕` | zoom, split right, split down, close |
-| Tabs | click, drag to reorder, double-click to rename, middle-click or `✕` to close |
+| Header buttons `⤢ ◫ ⊟ ×` | zoom, split right, split down, close (on the focused pane, or any pane you hover) |
+| Tabs | click, drag to reorder, double-click to rename, middle-click or `×` to close |
+| Bar icons `⌕ ◰ ?` | command palette, popup shell, all key bindings |
 | `prefix ?` list | click any binding to run it |
 | Ctrl-click a link or `path:line` | open it |
 | Shift/Alt + mouse | bypass apps that capture the mouse (vim, htop) so tmuse can select |
@@ -275,7 +322,9 @@ Set with `set -g <option> <value>`. `tmuse --check` tells you which ones have a 
 | `status`, `status-position` | `on`, `bottom` | the tab and status bars |
 | `history-limit` | `10000` | scrollback lines per pane |
 | `default-shell`, `default-command` | `$SHELL` | what new panes run |
-| `@theme` | | `dracula` |
+| `@theme` | `tmuse` | any [built-in theme](#themes) |
+| `@tmux-plugins` | `on` | run installed tmux plugins/themes from `~/.tmux/plugins` |
+| `@truecolor` | auto | `on`/`off` to force 24-bit or 256-colour output |
 | `@shell-integration` | `on` | prompt marks for bash/zsh |
 | `@command-badges` | `on` | ✓/✗ badges on prompt lines |
 | `@notify` | `on` | notify when long commands finish |
@@ -316,6 +365,8 @@ How it's built:
   - `keys.js`: key names
   - `config.js`: config syntax
   - `images.js`: sixel and iTerm2 images
+  - `themes.js`: colour themes
+  - `format.js`: status-line formats
   - `platform.js`: macOS/Linux specifics
   - `ask.js`: Ask Claude
 

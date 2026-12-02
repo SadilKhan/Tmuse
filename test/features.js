@@ -45,8 +45,9 @@ function client(args) {
   return c;
 }
 const PFX = '\x01';
-const status = c => c.lines()[ROWS - 1];
-const tabsLine = c => c.lines()[ROWS - 2];
+const status = c => c.dump(); // messages are toasts above the bar
+const tabsLine = c => c.lines()[ROWS - 1];
+const activeTab = c => { const b = c.s.buffer.active, line = b.getLine(b.viewportY + ROWS - 1), cell = b.getNullCell(); let runs = [], cur = ''; for (let x = 0; x < COLS; x++) { line.getCell(x, cell); if (cell.isBold()) cur += cell.getChars() || ' '; else if (cur) { runs.push(cur); cur = ''; } } if (cur) runs.push(cur); return (runs.find(r => /^\s*\d+ /.test(r)) || '').trim(); };
 
 (async () => {
   // ---------------------------------------------------------------- sessions
@@ -60,12 +61,13 @@ const tabsLine = c => c.lines()[ROWS - 2];
   await check(() => /feat 2/.test(cli('display-message', '-p', '#S #{window_panes}')), 'remote commands work while detached (split-window, display -p)');
   a = client(['a', '-t', 'feat']);
   await sleep(1500);
-  await check(() => a.find('session-marker') && /│ 2 bash/.test(a.dump()), 'reattach shows the same panes and output');
+  await check(() => a.find('session-marker') && /│ ● 2 bash/.test(a.dump()), 'reattach shows the same panes and output');
 
   // ---------------------------------------------------------------- shell integration
   await a.click(5, 10);
   await a.key('clear\r', 400);
-  await a.key('true\r', 500);
+  await a.key('true\r', 300);
+  for (let i = 0; i < 40 && !/✓ \d/.test(a.dump()); i++) await sleep(100); // wait for the prompt, like a person would
   await a.key('sh -c "echo out-line-1; echo out-line-2; exit 3"\r', 800);
   await check(() => /✗ 3 · \d/.test(a.dump()), 'failed command shows ✗ exit-status badge');
   await check(() => /✓ \d/.test(a.dump()), 'successful command shows ✓ badge');
@@ -79,7 +81,7 @@ const tabsLine = c => c.lines()[ROWS - 2];
   await a.key(PFX + '[', 300);
   await a.key('{', 200);
   await a.key('{', 300);
-  await check(() => a.find('COPY ['), 'copy mode prompt jumps with { }');
+  await check(() => a.find(' COPY '), 'copy mode prompt jumps with { }');
   await a.key('q', 300);
 
   // ---------------------------------------------------------------- links
@@ -107,21 +109,21 @@ const tabsLine = c => c.lines()[ROWS - 2];
 
   // ---------------------------------------------------------------- palette
   await a.key(PFX + '/', 400);
-  await check(() => a.find('⌕'), 'prefix / opens the command palette');
+  await check(() => /\d+\/\d+/.test(a.dump()) && a.find('╭'), 'prefix / opens the command palette');
   await a.key('new win', 300);
   a.show('palette');
   await a.key('\r', 900);
-  await check(() => /2:bash/.test(tabsLine(a)), 'palette fuzzy match + Enter runs "new-window"');
+  await check(() => / 2 bash/.test(tabsLine(a)), 'palette fuzzy match + Enter runs "new-window"');
 
   // ---------------------------------------------------------------- drag pane onto window tab
   await a.key(PFX + '1', 400);
-  const hdr2 = a.lines().findIndex(l => /│ 2 bash/.test(l));
-  const tab2 = tabsLine(a).indexOf('2:bash');
-  const hx = a.lines()[hdr2].indexOf('│ 2 bash') + 4;
-  await a.drag(hx, hdr2, tab2 + 2, ROWS - 2);
+  const hdr2 = a.lines().findIndex(l => /│ ● 2 bash/.test(l));
+  const tab2 = tabsLine(a).indexOf(' 2 bash');
+  const hx = a.lines()[hdr2].indexOf('│ ● 2 bash') + 6;
+  await a.drag(hx, hdr2, tab2 + 2, ROWS - 1);
   await sleep(400);
-  await check(() => /Moved pane to window 2/.test(status(a)) || /2:bash\*/.test(tabsLine(a)), 'dragging a pane header onto a window tab moves the pane');
-  await check(() => /│ 2 bash/.test(a.dump()), 'target window now has 2 panes');
+  await check(() => /Moved pane to window 2/.test(status(a)) || /^2 /.test(activeTab(a)), 'dragging a pane header onto a window tab moves the pane');
+  await check(() => /│ ● 2 bash/.test(a.dump()), 'target window now has 2 panes');
 
   // ---------------------------------------------------------------- search all panes
   await a.key(PFX + '1', 300);
@@ -131,7 +133,7 @@ const tabsLine = c => c.lines()[ROWS - 2];
   await a.key('needle-in-window\r', 700);
   await check(() => a.find('matches for "needle-in-window"'), 'search-panes lists matches across windows');
   await a.key('\r', 600);
-  await check(() => a.find('COPY [') && /1:bash\*/.test(tabsLine(a)), 'choosing a match jumps to that window in copy mode');
+  await check(() => a.find(' COPY ') && /^1 /.test(activeTab(a)), 'choosing a match jumps to that window in copy mode');
   await a.key('q', 300);
 
   // ---------------------------------------------------------------- kitty keyboard protocol
@@ -145,7 +147,7 @@ const tabsLine = c => c.lines()[ROWS - 2];
   await a.key('\x03', 300);
   await a.key("printf '\\033[<u'\r", 400);
   await a.key('\x1b[97;5u' + '|', 900); // C-a | with C-a kitty-encoded
-  await check(() => (a.dump().match(/(^|│) \d bash/gm) || []).length >= 2, 'kitty-encoded prefix (C-a) still triggers bindings');
+  await check(() => (a.dump().match(/(^|│) ● \d bash/gm) || []).length >= 2, 'kitty-encoded prefix (C-a) still triggers bindings');
 
   // ---------------------------------------------------------------- images
   a.raw = '';
@@ -191,7 +193,7 @@ const tabsLine = c => c.lines()[ROWS - 2];
   const b = client(['restore', 'feat']);
   await sleep(3000);
   await b.key(PFX + '1', 800);
-  await check(() => b.find('restored from') && b.find('keep-this-line') && /2:/.test(tabsLine(b)), 'tmuse restore brings back windows, folders and history');
+  await check(() => b.find('restored from') && b.find('keep-this-line') && / 2 /.test(tabsLine(b)), 'tmuse restore brings back windows, folders and history');
   await b.key(PFX + 'Q', 300);
   await b.key('y', 800);
   await check(() => b.exited, 'quit from the restored session');

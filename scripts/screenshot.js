@@ -11,8 +11,9 @@ const { Terminal } = require('@xterm/headless');
 
 const COLS = 112, ROWS = 30;
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'docs');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuse-shot-'));
+const OUT = process.env.OUT || path.join(ROOT, 'docs');
+fs.mkdirSync(OUT, { recursive: true });
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tmuse-shot-')));
 const demo = path.join(tmp, 'acme-app');
 fs.mkdirSync(path.join(demo, 'src'), { recursive: true });
 fs.writeFileSync(path.join(demo, 'src', 'app.ts'), Array.from({ length: 60 }, (_, i) => `// line ${i + 1}`).join('\n'));
@@ -30,7 +31,8 @@ setw -g pane-base-index 1
 setw -g mode-keys vi
 bind | split-window -h
 bind - split-window -v
-set -g @plugin 'dracula/tmux'
+set -g @theme ${process.env.THEME || 'dracula'}
+${process.env.EXTRA_CONF || ''}
 `);
 const ENV = { ...process.env, SHELL: '/bin/bash', BASH_SILENCE_DEPRECATION_WARNING: '1', TMUSE_TMPDIR: path.join(tmp, 's'), TMUSE_HOME: path.join(tmp, 'h'),
   HOME: tmp, PS1: '\\[\\e[1;32m\\]acme-app\\[\\e[0m\\] \\$ ', TERM_PROGRAM: 'shot' };
@@ -45,14 +47,19 @@ const mouse = (b, x, y, rel) => w.write(`\x1b[<${b};${x + 1};${y + 1}${rel ? 'm'
 const ps1 = "PS1='\\[\\e[1;32m\\]acme-app\\[\\e[0m\\] \\$ '; clear\r";
 
 // ---------------------------------------------------------------- xterm cell -> SVG
-const BASE16 = ['#21222c', '#ff5555', '#50fa7b', '#f1fa8c', '#bd93f9', '#ff79c6', '#8be9fd', '#f8f8f2', '#6272a4', '#ff6e6e', '#69ff94', '#ffffa5', '#d6acff', '#ff92df', '#a4ffff', '#ffffff'];
+
 function pal(n) {
   if (n < 16) return BASE16[n];
   if (n < 232) { n -= 16; const v = [0, 95, 135, 175, 215, 255]; return rgb(v[Math.floor(n / 36)], v[Math.floor(n / 6) % 6], v[n % 6]); }
   const g = 8 + (n - 232) * 10; return rgb(g, g, g);
 }
 const rgb = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
-const DEF_FG = '#f8f8f2', DEF_BG = '#282a36';
+const THEME = require('../lib/themes').THEMES[require('../lib/themes').resolve(process.env.THEME || 'dracula') || 'dracula'];
+const DEF_FG = THEME.fg, DEF_BG = THEME.bg;
+// ANSI colours follow the theme too (as a matching terminal colour scheme would)
+const Tm = THEME;
+const BASE16 = [Tm.light ? Tm.fg : Tm.mantle, Tm.red, Tm.green, Tm.yellow, Tm.blue, Tm.pink, Tm.cyan, Tm.light ? Tm.overlay : Tm.fg,
+  Tm.muted, Tm.red, Tm.green, Tm.yellow, Tm.blue, Tm.pink, Tm.cyan, Tm.light ? Tm.fg : '#ffffff'];
 const esc = c => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function toSvg(title) {
   const CW = 9, CH = 19, PADX = 16, PADY = 44, b = s.buffer.active, cell = b.getNullCell();
@@ -83,9 +90,9 @@ function toSvg(title) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wpx} ${Hpx}" width="${Wpx}" height="${Hpx}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <rect width="${Wpx}" height="${Hpx}" rx="12" fill="${DEF_BG}"/>
-<rect width="${Wpx}" height="30" rx="12" fill="#191a21"/><rect y="18" width="${Wpx}" height="12" fill="#191a21"/>
+<rect width="${Wpx}" height="30" rx="12" fill="${THEME.mantle}"/><rect y="18" width="${Wpx}" height="12" fill="${THEME.mantle}"/>
 <circle cx="20" cy="15" r="6" fill="#ff5555"/><circle cx="40" cy="15" r="6" fill="#f1fa8c"/><circle cx="60" cy="15" r="6" fill="#50fa7b"/>
-<text x="${Wpx / 2}" y="20" fill="#6272a4" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle">${esc(title)}</text>
+<text x="${Wpx / 2}" y="20" fill="${THEME.muted}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle">${esc(title)}</text>
 ${bg}
 <g font-family="SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono','Liberation Mono',monospace" font-size="15" xml:space="preserve">${fg}</g>
 </svg>`;

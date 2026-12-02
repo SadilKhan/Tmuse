@@ -1,11 +1,11 @@
 {
   "name": "tmuse",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "A terminal multiplexer you can drive with the mouse: sessions, splits, exit-status badges, clickable links, popups, a command palette and session restore",
   "main": "tmuse.js",
   "scripts": {
     "start": "node tmuse.js",
-    "test": "node test/drive.js && node test/features.js",
+    "test": "node test/drive.js && node test/features.js && node test/themes.js",
     "test:linux": "docker build -f test/linux/Dockerfile -t tmuse-test . && docker run --rm tmuse-test",
     "check": "node tmuse.js --check",
     "screenshots": "node scripts/screenshot.js"

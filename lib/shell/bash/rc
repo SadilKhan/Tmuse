@@ -12,12 +12,16 @@ if [ -z "${TMUSE_NO_SHELL_INTEGRATION-}" ]; then
     [ -n "$_tmuse_ran" ] && builtin printf '\e]133;D;%s\a' "$_tmuse_status"
     _tmuse_ran=
     builtin printf '\e]7;file://%s%s\a\e]133;A\a' "${HOSTNAME}" "${PWD}"
+    _tmuse_hist=${HISTCMD:-0}
     _tmuse_armed=1
   }
   _tmuse_debug() {
     [ -n "$_tmuse_armed" ] || return 0
     _tmuse_armed=; _tmuse_ran=1
-    local c; c=$(HISTTIMEFORMAT= builtin history 1 | command sed 's/^ *[0-9]* *//')
+    local c=
+    # the typed line, if history recorded it; otherwise bash's own view of the command
+    if [ "${HISTCMD:-0}" != "${_tmuse_hist:-}" ]; then c=$(HISTTIMEFORMAT= builtin history 1 | command sed 's/^ *[0-9]* *//'); fi
+    [ -n "$c" ] || c=$BASH_COMMAND
     builtin printf '\e]6973;cmd;%s\a\e]133;C\a' "$(builtin printf %s "$c" | command base64 | command tr -d '\n')"
   }
   PROMPT_COMMAND="_tmuse_pre${PROMPT_COMMAND:+; $PROMPT_COMMAND}; _tmuse_post"
