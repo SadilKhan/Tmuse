@@ -1,0 +1,22 @@
+{
+  "name": "weave-mux",
+  "version": "0.1.0",
+  "description": "Mouse-first terminal multiplexer: tabs, split panes, click/drag everything",
+  "main": "weave.js",
+  "scripts": {
+    "start": "node weave.js",
+    "test": "node test/drive.js"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@xterm/headless": "^6.0.0",
+    "node-pty": "^1.1.0"
+  },
+  "bin": {
+    "weave": "weave.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
