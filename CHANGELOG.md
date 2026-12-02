@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-02
+- tmuse now has its own config file only (`~/.tmuse.conf` or `~/.config/tmuse/tmuse.conf`); it no longer falls back to `~/.tmux.conf`.
+- `tmuse init` writes a commented template; `tmuse init --from-tmux [file]` converts a tmux config into a new `~/.tmuse.conf`.
+
 ## 0.3.0 — 2026-12-02
 - Sessions: background server per session; `tmuse`, `new`, `a`, `ls`, `kill-session`, `kill-server`, and any tmux command from the shell (`tmuse split-window -h`).
 - Automatic save and restore of sessions (layout, folders, history, safe programs) after a reboot or crash.

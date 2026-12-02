@@ -31,8 +31,11 @@ usage:
   tmuse layouts                 list layout files
   tmuse <tmux-command> [args]   run a command in the current/most recent session,
                                 e.g. tmuse split-window -h 'htop'
+  tmuse init [--force]          create ~/.tmuse.conf from a commented template
+  tmuse init --from-tmux [file] create ~/.tmuse.conf by converting a tmux config (default ~/.tmux.conf)
   tmuse --check [-f file]       show how your config is interpreted
 
+config: ~/.tmuse.conf (or ~/.config/tmuse/tmuse.conf) — tmux-style syntax, separate from tmux.
 global options: -f file (config), -n (no config), --prefix C-x
 
 Detach with prefix + d. Sessions keep running in the background.`;
@@ -227,6 +230,26 @@ function opt(args, spec, anywhere = false) {
       if (await alive(name)) return flags.d ? process.exit(0) : attach(name);
       await startServer(name, { layout: file, restore: 'no' });
       return flags.d ? process.exit(0) : attach(name);
+    }
+    case 'init': {
+      const C = require('./lib/config');
+      const { flags, rest } = opt(args, { 'from-tmux': 0, force: 0 }, true);
+      const target = C.configPaths()[0];
+      let text;
+      if (flags['from-tmux']) {
+        const src = (rest[0] || path.join(os.homedir(), '.tmux.conf')).replace(/^~(?=\/|$)/, os.homedir());
+        if (!fs.existsSync(src)) die(`no tmux config at ${src}`);
+        text = C.convertTmuxConfig(src);
+      } else text = C.TEMPLATE;
+      if (fs.existsSync(target)) {
+        if (!flags.force) die(`${target.replace(os.homedir(), '~')} already exists (use --force to replace it; a backup is kept)`);
+        fs.copyFileSync(target, target + '.bak');
+      }
+      fs.writeFileSync(target, text);
+      console.log(`wrote ${target.replace(os.homedir(), '~')}${flags['from-tmux'] ? ' (converted from your tmux config)' : ''}`);
+      const r = spawnSync(process.execPath, [SERVER, '--check', '-f', target], { encoding: 'utf8' });
+      console.log((r.stdout || '').split('\n').filter(l => /!|prefix /.test(l)).join('\n'));
+      return process.exit(0);
     }
     case 'layouts': {
       const L = require('./lib/layoutfile');

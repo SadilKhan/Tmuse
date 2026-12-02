@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A tmux-compatible terminal multiplexer you can drive with the mouse.</b><br>
-  Your <code>~/.tmux.conf</code> works as-is. Detach and reattach, splits, copy mode and key tables behave like tmux.<br>
+  It has its own config, <code>~/.tmuse.conf</code>, written in tmux's syntax, and detach and reattach, splits, copy mode and key tables behave like tmux.<br>
   On top of that: clickable panes and tabs, exit-status badges, clickable links, popups, a command palette, inline images and an "Ask Claude" button.
 </p>
 
@@ -28,7 +28,7 @@
 - [Why tmuse](#why-tmuse)
 - [Install](#install)
 - [Quick start](#quick-start)
-- [Coming from tmux](#coming-from-tmux)
+- [Configuration](#configuration)
 - [Mouse](#mouse)
 - [Sessions: detach, reattach, restore](#sessions-detach-reattach-restore)
 - [Shell integration](#shell-integration)
@@ -43,11 +43,11 @@
 
 ## Why tmuse
 
-tmux is great, but you have to remember everything. tmuse keeps tmux's model (sessions, windows, panes, a prefix key, the same config file), and adds the things you'd expect from a modern UI:
+tmux is great, but you have to remember everything. tmuse keeps tmux's model (sessions, windows, panes, a prefix key, the same config *syntax*), and adds the things you'd expect from a modern UI. It's a separate program with its own config file; it never reads or changes your tmux setup.
 
 | | tmux | tmuse |
 |---|:-:|:-:|
-| Reads `~/.tmux.conf` (`set`, `bind`, `unbind`, `-n`, `-r`, `-T`, `\;`, `{ }`) | ✅ | ✅ |
+| tmux config syntax (`set`, `bind`, `unbind`, `-n`, `-r`, `-T`, `\;`, `{ }`) | ✅ | ✅ (in `~/.tmuse.conf`) |
 | Detach / attach / `ls` / run commands from outside | ✅ | ✅ |
 | Click, drag-resize, wheel scroll | basic | ✅ |
 | Buttons on every pane header (zoom, split, close) | | ✅ |
@@ -99,6 +99,7 @@ To uninstall, run `npm unlink -g tmuse` (or `npm uninstall -g tmuse`).
 ## Quick start
 
 ```bash
+tmuse init            # optional: create ~/.tmuse.conf from a commented template
 tmuse                 # attach to session "main", creating (or restoring) it if needed
 ```
 
@@ -122,19 +123,48 @@ tmuse kill-session -t work
 tmuse --check                   # show how your config is interpreted, line by line
 ```
 
-## Coming from tmux
+## Configuration
 
-tmuse reads `~/.tmuse.conf` if it exists, otherwise **`~/.tmux.conf`** (or `-f file`). Your prefix, bindings and options carry over:
+tmuse has its **own** config file, separate from tmux:
+
+- **Location:** `~/.tmuse.conf`, or `~/.config/tmuse/tmuse.conf`, or `-f file`.
+- **Getting started:** `tmuse init` writes a commented template. `tmuse --check` shows how each line is read.
+- **Reloading:** `prefix :` then `source-file ~/.tmuse.conf`, or bind it to a key as the template does with `r`.
+- **Without a config file:** tmuse starts with tmux's defaults (prefix `C-b`).
+
+It uses tmux's syntax, so anything you know from tmux works:
 
 - **Config syntax:** `set`/`setw` (`-g -a -u -q -o`), `bind`/`unbind` (`-n`, `-r`, `-T table`), `\;` chains, `{ … }` blocks, `if-shell`, `source-file`, quotes, `$VARS`, `~`.
 - **Default bindings:** tmux's whole default table, including `c n p l 0-9 , $ & % " x z o ; { } ! [ ] ? : w s q Space E`, the `M-1…5` layouts, `C-o`, arrows with `-r`, and `C-`/`M-` arrow resizing.
 - **Copy mode:** the `copy-mode-vi` and `copy-mode` key tables, so lines like `bind -T copy-mode-vi v send -X begin-selection` work. Supported actions are motions, counts (`5j`), `v`/`V`/`C-v` selection, `y`, `/ ? n N` search, `copy-pipe`, and `previous-prompt`/`next-prompt`.
 - **Commands:** most tmux commands work from bindings, from `prefix :` and from the command line: `new-window`, `split-window -h/-v/-b/-l/-p/-c '#{pane_current_path}'`, `select-/resize-/swap-/break-/join-/move-pane`, `rotate-window`, `select-layout`, `kill-*`, `rename-*`, `choose-tree`, `display-panes`, `display-message -p`, `display-popup`, `send-keys`, `capture-pane`, `list-*`, `show-options`, `respawn-pane`, `run-shell`, `set-environment`, and more.
-- **Plugins:**
-  - `dracula/tmux` turns on a built-in Dracula theme.
-  - `tpm`, `tmux-sensible`, `tmux-yank` and `tmux-resurrect` aren't needed; tmuse already does their jobs.
-  - Other plugins are ignored, and `--check` lists them.
-- **Lenient parsing:** run-on lines such as `bind | split-window -h bind - split-window -v` are split into separate commands. (Real tmux rejects the *whole file* when it hits one.) `tmuse --check` points them out.
+
+A small example:
+
+```tmux
+# ~/.tmuse.conf
+set -g prefix C-a
+unbind C-b
+bind C-a send-prefix
+set -g base-index 1
+setw -g mode-keys vi
+bind | split-window -h
+bind - split-window -v
+bind -n M-Left select-pane -L
+bind -n M-Right select-pane -R
+bind r source-file ~/.tmuse.conf \; display "Config reloaded!"
+set -g @theme dracula
+```
+
+### Starting from an existing tmux config
+
+`tmuse init --from-tmux` (optionally with a path; the default is `~/.tmux.conf`) **copies** a tmux config into a new `~/.tmuse.conf`. Your tmux config isn't changed, and tmuse doesn't read it afterwards. The conversion:
+
+- keeps comments;
+- splits run-on lines such as `bind | split-window -h bind - split-window -v` (real tmux rejects the whole file when it hits one);
+- points `source-file ~/.tmux.conf` at `~/.tmuse.conf`;
+- turns `@plugin 'dracula/tmux'` into `set -g @theme dracula`;
+- comments out tpm and other tmux plugins. tmuse already does what tmux-sensible, tmux-yank and tmux-resurrect do.
 
 ## Mouse
 
@@ -248,6 +278,8 @@ All standard tmux options are accepted; `tmuse --check` tells you which ones hav
 | `@theme` | | `dracula` (also enabled by `set -g @plugin 'dracula/tmux'`) |
 
 Files and environment variables:
+
+- `~/.tmuse.conf` (or `~/.config/tmuse/tmuse.conf`) is the config file.
 
 - `~/.tmuse/` holds saved sessions, layouts and server logs.
 - Sockets live in `$TMPDIR/tmuse-UID` on macOS and `$XDG_RUNTIME_DIR/tmuse-UID` on Linux.
