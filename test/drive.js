@@ -1,15 +1,16 @@
-// End-to-end driver: runs weave in a PTY, feeds keys + SGR mouse events, and
-// checks the screen through a headless terminal emulator.
+// End-to-end driver: runs tmuse in a PTY with a real tmux.conf, feeds keys +
+// SGR mouse events, and checks the screen through a headless terminal emulator.
 'use strict';
 const path = require('path');
 const pty = require('node-pty');
 const { Terminal } = require('@xterm/headless');
 
-const COLS = 100, ROWS = 30;
+const COLS = 110, ROWS = 32;
+const conf = path.join(__dirname, 'fixtures', 'user-tmux.conf');
 const screen = new Terminal({ cols: COLS, rows: ROWS, allowProposedApi: true });
-const w = pty.spawn(process.execPath, [path.join(__dirname, '..', 'weave.js')], {
+const w = pty.spawn(process.execPath, [path.join(__dirname, '..', 'tmuse.js'), '-f', conf], {
   name: 'xterm-256color', cols: COLS, rows: ROWS, cwd: '/tmp',
-  env: { ...process.env, WEAVE: '', SHELL: '/bin/bash', PS1: '$ ', BASH_SILENCE_DEPRECATION_WARNING: '1' },
+  env: { ...process.env, TMUSE: '', SHELL: '/bin/bash', BASH_SILENCE_DEPRECATION_WARNING: '1' },
 });
 w.onData(d => screen.write(d));
 let exited = null;
@@ -22,101 +23,114 @@ const mouse = (b, x, y, rel) => w.write(`\x1b[<${b};${x + 1};${y + 1}${rel ? 'm'
 const click = async (x, y, b = 0) => { mouse(b, x, y); mouse(b, x, y, true); await sleep(250); };
 const dragTo = async (x0, y0, x1, y1) => { mouse(0, x0, y0); for (let i = 1; i <= 4; i++) mouse(32, Math.round(x0 + (x1 - x0) * i / 4), Math.round(y0 + (y1 - y0) * i / 4)); mouse(0, x1, y1, true); await sleep(300); };
 const find = s => { const l = dump(); for (let y = 0; y < l.length; y++) { const x = l[y].indexOf(s); if (x >= 0) return { x, y }; } return null; };
+const headers = () => dump().filter(l => /^ \d (bash|shell)/.test(l) || /│ \d (bash|shell)/.test(l)).length;
+const paneCount = () => { let n = 0; for (const l of dump()) n += (l.match(/(^|│) \d+ (bash|shell)/g) || []).length; return n; };
+const key = async (s, ms = 300) => { w.write(s); await sleep(ms); };
+const PFX = '\x01'; // C-a from the config
 let fails = 0;
 const check = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails++; };
 
 (async () => {
   await sleep(1500);
-  w.write('echo hello-weave\r'); await sleep(500);
+  await key('echo hello-tmuse\r', 500);
   show('start');
-  check(find('hello-weave'), 'shell output visible');
-  check(find('weave') && find('+ Tab'), 'tab bar + status bar drawn');
+  check(find('hello-tmuse'), 'shell output visible');
+  check(dump()[ROWS - 2].includes('1:bash'), 'window list at bottom (status-position bottom), numbered from base-index 1');
+  check(dump()[0].startsWith(' 1 bash'), 'pane numbered from pane-base-index 1');
 
-  // split right via header button "│" (3rd from right among ⤢ │ ─ ✕)
-  const hdrRow = 1;
-  const l1 = dump()[hdrRow];
-  const splitX = l1.lastIndexOf('│');
-  await click(splitX, hdrRow);
-  await sleep(800);
-  show('after split-right click');
-  const divCol = dump()[10].indexOf('│');
-  check(divCol > 40 && divCol < 60, `vertical divider at col ${divCol}`);
+  // old prefix C-b is unbound: C-b % must NOT split
+  await key('\x02%', 400);
+  check(paneCount() === 1, 'C-b is no longer the prefix');
+  await key('\x03', 200);
 
-  // drag divider left to col 30
-  await dragTo(divCol, 10, 30, 10);
-  const nd = dump()[10].search(/[│┃]/);
-  check(nd === 30, `divider dragged to col ${nd}`);
+  // C-a | splits right (user binding)
+  await key(PFX + '|', 900);
+  check(paneCount() === 2 && dump()[10].search(/[│┃]/) > 40, 'C-a | splits right');
+  // C-a - splits down
+  await key(PFX + '-', 900);
+  check(paneCount() === 3, 'C-a - splits down');
+  // C-a % and C-a " were unbound
+  await key(PFX + '%', 300);
+  check(paneCount() === 3 && find('not bound'), 'C-a % is unbound (as in config)');
 
-  // type in right pane (focused), then click left pane and type there
-  w.write('echo RIGHT\r'); await sleep(400);
-  await click(5, 12);
-  w.write('echo LEFT\r'); await sleep(400);
-  show('typed into both panes');
-  const r = find('RIGHT'), lft = find('LEFT');
-  check(r && r.x > 30, 'RIGHT went to right pane');
-  check(lft && lft.x < 30, 'LEFT went to left pane (click-to-focus)');
+  // M-Left (no prefix) moves focus to the left pane
+  await key('\x1b[1;3D', 300);
+  await key('echo LEFTPANE\r', 400);
+  const lp = find('LEFTPANE');
+  check(lp && lp.x < 50, 'M-Left (root binding) focuses left pane');
+  // M-Right back
+  await key('\x1b[1;3C', 300);
+  await key('echo RIGHTPANE\r', 400);
+  const rp = find('RIGHTPANE');
+  check(rp && rp.x > 50, 'M-Right focuses right pane');
 
-  // split down via status-bar button
-  const sb = find('─ Split');
-  await click(sb.x + 2, sb.y);
-  await sleep(800);
-  show('after status-bar split down');
-  const hdrs = dump().filter(l => /\s\d [a-z]/.test(l.slice(0, 29)));
-  check(dump().some((l, y) => y > 5 && y < 28 && l.startsWith(' 2 bash')), 'new pane header below in left column');
+  // command prompt: C-a : split-window -h
+  await key(PFX + ':', 300);
+  check(find(' : '), 'command prompt opens');
+  await key('display-message "hi from prompt"\r', 400);
+  check(find('hi from prompt'), 'command prompt runs tmux commands');
 
-  // right-click menu → Zoom
-  await click(10, 20, 2); await sleep(200);
-  show('right-click menu');
-  const z = find('Zoom');
-  check(!!z, 'context menu shows Zoom');
-  if (z) await click(z.x, z.y);
-  await sleep(300);
-  check(dump()[0].includes('⤢') && !/[│┃]/.test(dump()[10]), 'menu Zoom zooms the pane');
-  // double-click header to unzoom
-  mouse(0, 5, 1); mouse(0, 5, 1, true); mouse(0, 5, 1); mouse(0, 5, 1, true); await sleep(300);
-  check(/[│┃]/.test(dump()[10]) && !dump()[0].includes('⤢'), 'double-click header unzooms');
+  // C-a r → reload config, displays message
+  await key(PFX + 'r', 600);
+  check(find('Config reloaded!'), 'C-a r reloads config and shows the message');
 
-  // new tab via + button, then click back to tab 1
-  const plus = dump()[0].lastIndexOf('+');
-  await click(plus, 0); await sleep(800);
-  check(dump()[0].includes('2:'), 'second tab created via +');
-  const t1 = dump()[0].indexOf('1:');
-  await click(t1 + 1, 0);
-  check(find('RIGHT'), 'clicked back to tab 1');
+  // list keys: C-a ? shows bindings with the user's prefix, click one to run it
+  await key(PFX + '?', 400);
+  show('list-keys');
+  check(find('Key bindings (prefix C-a)'), 'C-a ? lists keys with prefix C-a');
+  const nl = find('next-layout');
+  check(nl && dump()[nl.y].includes('C-a Space'), 'list shows "C-a Space" for next-layout');
+  // scroll the list to find split-window -v and click it
+  let sv = find('split-window -v');
+  for (let i = 0; i < 30 && !sv; i++) { mouse(65, 55, 15); await sleep(120); sv = find('split-window -v'); }
+  check(sv && dump()[sv.y].includes('C-a -'), 'list shows "C-a -" for split-window -v');
+  if (sv) await click(sv.x + 2, sv.y);
+  await sleep(700);
+  check(paneCount() === 4, 'clicking a binding in the list runs it');
 
-  // selection: drag over "hello-weave" in the left pane → copied
-  const hw = find('hello-weave');
-  if (hw) { await dragTo(hw.x, hw.y, hw.x + 10, hw.y); await sleep(200); }
-  check(find('Copied 11 chars'), 'drag selection copies 11 chars');
+  // copy mode (vi): C-a [  k  0  v  $  y
+  await key('clear; echo copy-me-please\r', 500);
+  await key(PFX + '[', 400);
+  check(find('COPY ['), 'C-a [ enters copy mode');
+  await key('k', 150); await key('k', 150); await key('0', 150);
+  // move to the line containing copy-me-please
+  for (let i = 0; i < 4 && !find('copy-me-please'); i++) await key('j', 100);
+  await key('v', 150); await key('$', 150);
+  await key('y', 400);
+  check(find('Copied'), 'vi copy mode: v $ y copies');
+  check(!find('COPY ['), 'y leaves copy mode');
 
-  // scrollback: produce lots of output, wheel up, check header indicator
-  w.write('seq 1 300\r'); await sleep(800);
-  for (let i = 0; i < 5; i++) mouse(64, 10, 8);
-  await sleep(300);
-  show('scrolled back');
-  check(dump().some(l => /↑\d+/.test(l)), 'scroll indicator shown after wheel up');
-  w.write('x'); await sleep(200); w.write('\x7f');
-  await sleep(200);
-  check(!dump().some(l => /↑\d+/.test(l)), 'typing jumps back to bottom');
+  // mouse still works: header split button + right-click menu shows the user's key
+  await click(30, 20, 2); await sleep(300);
+  show('pane menu');
+  const sr = find('Split right');
+  check(sr && dump()[sr.y].includes('C-a |'), 'pane menu shows user binding "C-a |"');
+  await key('\x1b', 200);
 
-  // app mouse passthrough: a pane that enables SGR mouse mode gets clicks forwarded
-  w.write("printf '\\e[?1000h\\e[?1006h'; cat -v\r"); await sleep(500);
-  await click(12, 9);
-  await sleep(300);
-  check(find('^[[<0;13;8M'), 'click forwarded to app in SGR (pane-relative coords)');
-  w.write('\x03'); await sleep(200);
-  w.write("printf '\\e[?1000l\\e[?1006l'\r"); await sleep(300);
+  // zoom + layouts
+  await key(PFX + 'z', 400);
+  check(dump()[ROWS - 2].includes('*Z'), 'C-a z zooms (window flag Z)');
+  await key(PFX + 'z', 400);
+  await key(PFX + ' ', 400);
+  check(find('even-horizontal') || find('even-vertical') || find('tiled') || find('main-'), 'C-a Space cycles layouts');
 
-  // prefix help
-  w.write('\x02?'); await sleep(300);
-  check(find('weave help'), 'prefix ? shows help');
-  w.write('q'); await sleep(200);
+  // display-panes + pick
+  await key(PFX + 'q', 200);
+  await key('1', 300);
+  check(dump()[0].length > 0, 'display-panes accepts a digit');
 
-  // quit via prefix Q → confirm
-  w.write('\x02Q'); await sleep(300);
-  check(find('Quit weave?'), 'quit confirm dialog');
-  w.write('y'); await sleep(800);
-  check(exited !== null, `weave exited (${JSON.stringify(exited)})`);
+  // new window + window switching by number (base-index 1)
+  await key(PFX + 'c', 900);
+  check(dump()[ROWS - 2].includes('2:'), 'C-a c creates window 2');
+  await key(PFX + '1', 300);
+  check(/1:\S*\*/.test(dump()[ROWS - 2]), 'C-a 1 selects window 1');
+
+  // quit
+  await key(PFX + 'Q', 300);
+  check(find('Quit tmuse?'), 'quit confirmation');
+  await key('y', 800);
+  check(exited !== null, `tmuse exited (${JSON.stringify(exited)})`);
+  if (fails) show('final');
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);
 })();

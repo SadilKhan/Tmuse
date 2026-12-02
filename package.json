@@ -1,11 +1,12 @@
 {
-  "name": "weave-mux",
-  "version": "0.1.0",
-  "description": "Mouse-first terminal multiplexer: tabs, split panes, click/drag everything",
-  "main": "weave.js",
+  "name": "tmuse",
+  "version": "0.2.0",
+  "description": "tmux-compatible terminal multiplexer with first-class mouse control",
+  "main": "tmuse.js",
   "scripts": {
-    "start": "node weave.js",
-    "test": "node test/drive.js"
+    "start": "node tmuse.js",
+    "test": "node test/drive.js",
+    "check": "node tmuse.js --check"
   },
   "license": "MIT",
   "type": "commonjs",
@@ -14,7 +15,7 @@
     "node-pty": "^1.1.0"
   },
   "bin": {
-    "weave": "weave.js"
+    "tmuse": "tmuse.js"
   },
   "engines": {
     "node": ">=18"
