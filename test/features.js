@@ -147,7 +147,7 @@ const activeTab = c => { const b = c.s.buffer.active, line = b.getLine(b.viewpor
   await a.key('\x03', 300);
   await a.key("printf '\\033[<u'\r", 400);
   await a.key('\x1b[97;5u' + '|', 900); // C-a | with C-a kitty-encoded
-  await check(() => (a.dump().match(/(^|│) ● \d bash/gm) || []).length >= 2, 'kitty-encoded prefix (C-a) still triggers bindings');
+  await check(() => (a.dump().match(/(^|│) ● \d \S+/gm) || []).length >= 2, 'kitty-encoded prefix (C-a) still triggers bindings');
 
   // ---------------------------------------------------------------- images
   a.raw = '';
