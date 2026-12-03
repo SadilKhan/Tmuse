@@ -32,7 +32,7 @@ const click = async (x, y, b = 0) => { mouse(b, x, y); mouse(b, x, y, true); awa
 const dragTo = async (x0, y0, x1, y1) => { mouse(0, x0, y0); for (let i = 1; i <= 4; i++) mouse(32, Math.round(x0 + (x1 - x0) * i / 4), Math.round(y0 + (y1 - y0) * i / 4)); mouse(0, x1, y1, true); await sleep(300); };
 const find = s => { const l = dump(); for (let y = 0; y < l.length; y++) { const x = l[y].indexOf(s); if (x >= 0) return { x, y }; } return null; };
 const headers = () => dump().filter(l => /^ \d (bash|shell)/.test(l) || /│ \d (bash|shell)/.test(l)).length;
-const paneCount = () => { let n = 0; for (const l of dump()) n += (l.match(/(^|│) ● \d+ (bash|shell)/g) || []).length; return n; };
+const paneCount = () => { let n = 0; for (const l of dump()) n += (l.match(/(^|│) ● \d+ \S+/g) || []).length; return n; };
 const BAR = ROWS - 1;
 // bold runs in the bar = session chip + active tab
 const activeTab = () => { const b = screen.buffer.active, line = b.getLine(b.viewportY + BAR), c = b.getNullCell(); let runs = [], cur = ''; for (let x = 0; x < COLS; x++) { line.getCell(x, c); if (c.isBold()) cur += c.getChars() || ' '; else if (cur) { runs.push(cur); cur = ''; } } if (cur) runs.push(cur); return (runs.find(r => /^\s*\d+ /.test(r)) || '').trim(); };
