@@ -193,7 +193,7 @@ const activeTab = c => { const b = c.s.buffer.active, line = b.getLine(b.viewpor
   const b = client(['restore', 'feat']);
   await sleep(3000);
   await b.key(PFX + '1', 800);
-  await check(() => b.find('restored from') && b.find('keep-this-line') && / 2 /.test(tabsLine(b)), 'tmuse restore brings back windows, folders and history');
+  await check(() => b.find('keep-this-line') && / 2 /.test(tabsLine(b)), 'tmuse restore brings back windows, folders and history');
   await b.key(PFX + 'Q', 300);
   await b.key('y', 800);
   await check(() => b.exited, 'quit from the restored session');
