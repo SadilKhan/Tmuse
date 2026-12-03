@@ -24,6 +24,12 @@ if [ -z "${TMUSE_NO_SHELL_INTEGRATION-}" ]; then
     [ -n "$c" ] || c=$BASH_COMMAND
     builtin printf '\e]6973;cmd;%s\a\e]133;C\a' "$(builtin printf %s "$c" | command base64 | command tr -d '\n')"
   }
-  PROMPT_COMMAND="_tmuse_pre${PROMPT_COMMAND:+; $PROMPT_COMMAND}; _tmuse_post"
+  # bash 5.1+ runs every element of an array PROMPT_COMMAND (systemd's profile.d hook makes one);
+  # wrap the whole list so _tmuse_post runs last and the DEBUG trap never sees another prompt hook
+  if [[ "$(declare -p PROMPT_COMMAND 2>/dev/null)" == "declare -a"* ]]; then
+    PROMPT_COMMAND=(_tmuse_pre "${PROMPT_COMMAND[@]}" _tmuse_post)
+  else
+    PROMPT_COMMAND="_tmuse_pre${PROMPT_COMMAND:+; $PROMPT_COMMAND}; _tmuse_post"
+  fi
   trap '_tmuse_debug' DEBUG
 fi

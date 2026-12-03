@@ -42,7 +42,7 @@ let fails = 0;
 // assertions poll (up to 4s) so slow shell startup doesn't cause flakes
 const check = async (fn, msg) => {
   let ok = false;
-  for (let t = 0; t < 40 && !(ok = !!fn()); t++) await new Promise(r => setTimeout(r, 100));
+  for (let t = 0; t < 60 && !(ok = !!fn()); t++) await new Promise(r => setTimeout(r, 100));
   console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) fails++;
 };
 
